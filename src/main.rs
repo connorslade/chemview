@@ -10,7 +10,7 @@ use tufa::{
 
 use crate::{
     app::App,
-    crystallography::{CrystallographicFile, atoms::CrystallographicAtoms},
+    crystallography::{CrystallographicFile, atoms::Atoms, meta::OwnedMetadata},
     mesh::{GpuMesh, VERTEX_LAYOUT},
 };
 
@@ -28,10 +28,11 @@ fn main() -> Result<()> {
     let source = fs::read_to_string("../Sample Data/1K4C.cif")?;
     let cif = CrystallographicFile::parse(&source)?;
     let block = cif.blocks.values().next().unwrap();
-    let atoms = CrystallographicAtoms::new(block).context("Invalid atoms section")?;
+
+    let meta = OwnedMetadata::new(block);
+    let atoms = Atoms::new(block).context("Invalid atoms section")?;
 
     let gpu = Gpu::builder().with_push_constants().build()?;
-
     let render = gpu
         .render_pipeline(include_wgsl!("render.wgsl"))
         .vertex_layout(VERTEX_LAYOUT)
@@ -40,6 +41,8 @@ fn main() -> Result<()> {
 
     let mut app = App {
         camera: InteractiveCamera::default().with_speed(50.0),
+        meta,
+
         mesh: GpuMesh::empty(&gpu),
         render,
     };

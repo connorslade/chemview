@@ -2,9 +2,10 @@ use std::{borrow::Cow, collections::HashMap, iter, mem};
 
 use anyhow::{Context, Result};
 
-use crate::crystallography::parser::Parser;
+use crate::crystallography::parser::{Parser, SplitItems};
 
 pub mod atoms;
+pub mod meta;
 pub mod parser;
 
 #[derive(Debug)]
@@ -14,6 +15,7 @@ pub struct CrystallographicFile<'a> {
 
 #[derive(Debug)]
 pub struct Block<'a> {
+    pub name: &'a str,
     pub properties: HashMap<&'a str, Cow<'a, str>>,
     pub tables: Vec<Table<'a>>,
 }
@@ -29,7 +31,7 @@ impl<'a> CrystallographicFile<'a> {
         let mut parser = Parser::new(source);
         let mut blocks = HashMap::new();
 
-        let Some(mut block) = parser.next_block() else {
+        let Some(mut name) = parser.next_block() else {
             return Ok(Self { blocks });
         };
 
@@ -37,19 +39,22 @@ impl<'a> CrystallographicFile<'a> {
         let mut tables = Vec::new();
 
         while let Some(next) = parser.next() {
-            if let Some(name) = next.strip_prefix("data_") {
-                let properties = mem::take(&mut properties);
-                let tables = mem::take(&mut tables);
-                blocks.insert(block, Block { properties, tables });
+            if let Some(next_name) = next.strip_prefix("data_") {
+                let block = Block {
+                    name,
+                    properties: mem::take(&mut properties),
+                    tables: mem::take(&mut tables),
+                };
+                blocks.insert(name, block);
 
-                block = name;
+                name = next_name;
                 continue;
             }
 
             if next == "loop_" {
                 tables.push(Table::parse(&mut parser)?);
             } else if let Some(property) = next.strip_prefix('_') {
-                let mut parts = property.split_whitespace();
+                let mut parts = SplitItems::new(property);
                 let name = parts.next().context("Empty property line")?;
                 let value = (parts.next().map(Cow::Borrowed))
                     .or_else(|| parser.next_value().map(Cow::Owned))
@@ -58,7 +63,14 @@ impl<'a> CrystallographicFile<'a> {
             }
         }
 
-        blocks.insert(block, Block { properties, tables });
+        blocks.insert(
+            name,
+            Block {
+                name,
+                properties,
+                tables,
+            },
+        );
 
         Ok(Self { blocks })
     }

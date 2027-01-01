@@ -93,10 +93,51 @@ impl<'a> Parser<'a> {
                 self.backtrack();
                 out.push(Cow::Owned(self.next_value().unwrap()));
             } else {
-                out.extend(next.split_whitespace().map(Cow::Borrowed));
+                out.extend(SplitItems::new(next).map(Cow::Borrowed));
             }
         }
 
         (!out.is_empty()).then_some(out)
+    }
+}
+
+pub struct SplitItems<'a> {
+    remaining: &'a str,
+}
+
+impl<'a> SplitItems<'a> {
+    pub fn new(source: &'a str) -> Self {
+        Self { remaining: source }
+    }
+}
+
+impl<'a> Iterator for SplitItems<'a> {
+    type Item = &'a str;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        // find first non whitespace char
+        let (start, char) = (self.remaining.char_indices()).find(|(_, c)| !c.is_whitespace())?;
+
+        // if the char is a quote, find the closing quote. otherwise find the
+        // next whitespace.
+        if char == '\'' {
+            self.remaining = &self.remaining[start + char.len_utf8()..];
+            let end = (self.remaining.char_indices())
+                .find_map(|(i, c)| (c == '\'').then_some(i))
+                .unwrap_or(self.remaining.len());
+            let slice = &self.remaining[..end];
+
+            self.remaining = &self.remaining[end + 1..];
+            return Some(slice);
+        } else {
+            self.remaining = &self.remaining[start..];
+            let end = (self.remaining.char_indices())
+                .find_map(|(i, c)| c.is_whitespace().then_some(i))
+                .unwrap_or(self.remaining.len());
+            let slice = &self.remaining[..end];
+
+            self.remaining = &self.remaining[end..];
+            return Some(slice);
+        }
     }
 }

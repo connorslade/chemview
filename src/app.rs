@@ -1,13 +1,15 @@
 use tufa::{
-    export::egui::{Key, Window},
+    export::egui::{Align2, Key, Window},
     interactive::camera::InteractiveCamera,
     prelude::*,
 };
 
-use crate::{Uniform, mesh::GpuMesh};
+use crate::{Uniform, crystallography::meta::OwnedMetadata, mesh::GpuMesh};
 
 pub struct App {
     pub camera: InteractiveCamera,
+    pub meta: OwnedMetadata,
+
     pub render: RenderPipeline,
     pub mesh: GpuMesh,
 }
@@ -17,9 +19,16 @@ impl Interactive for App {
         self.camera.active_toggle(ctx, Key::Escape);
         self.camera.update(gcx, ctx);
 
-        Window::new("chemview").show(ctx, |ui| {
-            ui.collapsing("Camera", |ui| self.camera.ui(ui));
-        });
+        Window::new("chemview")
+            .resizable([false, false])
+            .anchor(Align2::LEFT_TOP, [16.0, 16.0])
+            .show(ctx, |ui| {
+                ui.set_width(250.0);
+
+                self.meta.ui(ui);
+                ui.separator();
+                ui.collapsing("Camera", |ui| self.camera.ui(ui));
+            });
     }
 
     fn render(&mut self, gcx: GraphicsCtx, pass: &mut RenderPass) {
