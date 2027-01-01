@@ -1,17 +1,17 @@
-use anyhow::Result;
+use std::fs;
+
+use anyhow::{Context, Result};
 use encase::ShaderType;
-use tufa::{
-    export::nalgebra::{Matrix4, Vector3},
-    interactive::camera::InteractiveCamera,
-    prelude::*,
-};
+use tufa::{export::nalgebra::Matrix4, interactive::camera::InteractiveCamera, prelude::*};
 
 use crate::{
     app::App,
-    mesh::{GpuMesh, MeshBuilder, VERTEX_LAYOUT},
+    crystallography::{CrystallographicFile, atoms::CrystallographicAtoms},
+    mesh::{GpuMesh, VERTEX_LAYOUT},
 };
 
 mod app;
+mod crystallography;
 mod mesh;
 
 #[derive(ShaderType)]
@@ -20,6 +20,11 @@ struct Uniform {
 }
 
 fn main() -> Result<()> {
+    let source = fs::read_to_string("../Sample Data/1K4C.cif")?;
+    let cif = CrystallographicFile::parse(&source)?;
+    let block = cif.blocks.values().next().unwrap();
+    let atoms = CrystallographicAtoms::new(block).context("Invalid atoms section")?;
+
     let gpu = Gpu::builder().with_push_constants().build()?;
 
     let render = gpu
@@ -29,14 +34,11 @@ fn main() -> Result<()> {
         .finish();
 
     let mut app = App {
-        camera: InteractiveCamera::default(),
+        camera: InteractiveCamera::default().with_speed(50.0),
         mesh: GpuMesh::empty(&gpu),
         render,
     };
-
-    let mut mesh = MeshBuilder::empty();
-    mesh.add_sphere(Vector3::zeros(), 1.0, 50);
-    app.mesh.upload(&mesh);
+    app.mesh.upload(&atoms.mesh());
 
     gpu.create_window(WindowAttributes::default().with_title("chemview"), app)
         .run()?;
