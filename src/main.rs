@@ -11,7 +11,7 @@ use tufa::{
 use crate::{
     app::App,
     crystallography::{CrystallographicFile, atoms::Atoms, meta::OwnedMetadata},
-    mesh::{GpuMesh, VERTEX_LAYOUT},
+    mesh::{GpuMesh, INSTANCE_LAYOUT, MeshBuilder, VERTEX_LAYOUT},
 };
 
 mod app;
@@ -33,22 +33,28 @@ fn main() -> Result<()> {
     let atoms = Atoms::new(block).context("Invalid atoms section")?;
 
     let gpu = Gpu::builder().with_push_constants().build()?;
+    let instances = gpu.create_vertex(&atoms.instances());
     let render = gpu
         .render_pipeline(include_wgsl!("render.wgsl"))
         .vertex_layout(VERTEX_LAYOUT)
+        .instance_layout(INSTANCE_LAYOUT)
         .push_constants::<Uniform>()
         .finish();
 
-    let mut app = App {
-        camera: InteractiveCamera::default().with_speed(50.0),
+    let mut sphere = MeshBuilder::empty();
+    sphere.add_sphere(Vector3::zeros(), 1.0, 50);
+
+    gpu.create_window(App {
+        atoms,
         meta,
 
-        mesh: GpuMesh::empty(&gpu),
+        camera: InteractiveCamera::default().with_speed(50.0),
+        instances,
+        mesh: GpuMesh::new(&gpu, &sphere),
         render,
-    };
-    app.mesh.upload(&atoms.mesh());
-
-    gpu.create_window(app).with_title("chemview").run()?;
+    })
+    .with_title("chemview")
+    .run()?;
 
     Ok(())
 }

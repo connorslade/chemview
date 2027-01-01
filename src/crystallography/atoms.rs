@@ -1,6 +1,6 @@
 use tufa::export::nalgebra::Vector3;
 
-use crate::{crystallography::Block, mesh::MeshBuilder};
+use crate::{crystallography::Block, mesh::Instance};
 
 pub struct Atoms {
     atoms: Vec<PlacedAtom>,
@@ -59,14 +59,19 @@ impl Atoms {
         Some(Self { atoms })
     }
 
-    pub fn mesh(&self) -> MeshBuilder {
-        let mut out = MeshBuilder::empty();
+    pub fn count(&self) -> u32 {
+        self.atoms.len() as u32
+    }
 
-        for PlacedAtom { element, position } in self.atoms.iter() {
-            out.add_sphere(*position, element.color(), element.radius(), 50);
-        }
-
-        out
+    pub fn instances(&self) -> Vec<Instance> {
+        self.atoms
+            .iter()
+            .map(|atom| Instance {
+                center: atom.position,
+                color: atom.element.color(),
+                radius: atom.element.radius(),
+            })
+            .collect()
     }
 }
 

@@ -4,12 +4,18 @@ use tufa::{
     prelude::*,
 };
 
-use crate::{Uniform, crystallography::meta::OwnedMetadata, mesh::GpuMesh};
+use crate::{
+    Uniform,
+    crystallography::{atoms::Atoms, meta::OwnedMetadata},
+    mesh::{GpuMesh, Instance},
+};
 
 pub struct App {
-    pub camera: InteractiveCamera,
+    pub atoms: Atoms,
     pub meta: OwnedMetadata,
 
+    pub camera: InteractiveCamera,
+    pub instances: VertexBuffer<Instance>,
     pub render: RenderPipeline,
     pub mesh: GpuMesh,
 }
@@ -37,7 +43,10 @@ impl Interactive for App {
             light_dir: -self.camera.facing(),
         });
 
-        self.mesh.draw(&mut self.render, pass);
+        self.mesh
+            .draw(&mut self.render)
+            .instance(&self.instances, 0..self.atoms.count())
+            .call(pass);
     }
 
     fn device_event(&mut self, _gcx: GraphicsCtx, _device_id: DeviceId, event: &DeviceEvent) {
