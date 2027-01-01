@@ -4,15 +4,12 @@ use tufa::{
     prelude::*,
 };
 
-use crate::Uniform;
+use crate::{Uniform, mesh::GpuMesh};
 
 pub struct App {
     pub camera: InteractiveCamera,
     pub render: RenderPipeline,
-
-    pub indices: u32,
-    pub index: IndexBuffer,
-    pub vertex: VertexBuffer<Vertex>,
+    pub mesh: GpuMesh,
 }
 
 impl Interactive for App {
@@ -30,7 +27,10 @@ impl Interactive for App {
             view_projection: self.camera.view_projection(gcx.aspect()),
         });
 
-        let range = 0..self.indices;
-        self.render.draw(pass, &self.index, &self.vertex, range);
+        self.mesh.draw(&mut self.render, pass);
+    }
+
+    fn device_event(&mut self, _gcx: GraphicsCtx, _device_id: DeviceId, event: &DeviceEvent) {
+        self.camera.device_event(event);
     }
 }

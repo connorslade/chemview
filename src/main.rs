@@ -1,8 +1,15 @@
 use anyhow::Result;
 use encase::ShaderType;
-use tufa::{export::nalgebra::Matrix4, interactive::camera::InteractiveCamera, prelude::*};
+use tufa::{
+    export::nalgebra::{Matrix4, Vector3},
+    interactive::camera::InteractiveCamera,
+    prelude::*,
+};
 
-use crate::app::App;
+use crate::{
+    app::App,
+    mesh::{GpuMesh, MeshBuilder, VERTEX_LAYOUT},
+};
 
 mod app;
 mod mesh;
@@ -17,20 +24,19 @@ fn main() -> Result<()> {
 
     let render = gpu
         .render_pipeline(include_wgsl!("render.wgsl"))
+        .vertex_layout(VERTEX_LAYOUT)
         .push_constants::<Uniform>()
         .finish();
 
-    let vertex = gpu.create_vertex_empty(0);
-    let index = gpu.create_index_empty(0);
-
-    let app = App {
+    let mut app = App {
         camera: InteractiveCamera::default(),
+        mesh: GpuMesh::empty(&gpu),
         render,
-
-        indices: 0,
-        index,
-        vertex,
     };
+
+    let mut mesh = MeshBuilder::empty();
+    mesh.add_sphere(Vector3::zeros(), 1.0, 50);
+    app.mesh.upload(&mesh);
 
     gpu.create_window(WindowAttributes::default().with_title("chemview"), app)
         .run()?;

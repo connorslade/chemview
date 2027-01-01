@@ -5,20 +5,27 @@ struct Context {
 }
 
 struct VertexInput {
-    @location(0) pos: vec4f,
-    @location(1) uv: vec2f
+    @location(0) position: vec4f,
+    @location(1) normal: vec4f,
 }
 
 struct VertexOutput {
-    @builtin(position) pos: vec4f
+    @builtin(position) position: vec4f,
+    @location(0) world: vec3f,
+    @location(1) normal: vec3f
 }
 
 @vertex
 fn vert(in: VertexInput) -> VertexOutput {
-    return VertexOutput(ctx.view_projection * in.pos);
+    return VertexOutput(
+        ctx.view_projection * in.position,
+        in.position.xyz,
+        in.normal.xyz
+    );
 }
 
 @fragment
 fn frag(in: VertexOutput) -> @location(0) vec4f {
-    return vec4f(1.0, 0.0, 0.0, 1.0);
+    // let normal = normalize(cross(dpdx(in.world), dpdy(in.world)));
+    return vec4f(in.normal, 1.0);
 }
