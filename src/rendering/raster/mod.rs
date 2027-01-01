@@ -8,7 +8,7 @@ use tufa::{
 };
 
 use crate::{
-    crystallography::atoms::Molecule,
+    chemistry::Molecule,
     rendering::{
         Settings,
         raster::{

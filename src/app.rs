@@ -5,7 +5,7 @@ use tufa::{
 };
 
 use crate::{
-    crystallography::{atoms::Molecule, meta::OwnedMetadata},
+    chemistry::{Molecule, cif::OwnedMetadata},
     rendering::{Settings, raster::RasterRenderer},
 };
 

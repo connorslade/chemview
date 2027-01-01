@@ -2,11 +2,11 @@ use std::{borrow::Cow, collections::HashMap, iter, mem};
 
 use anyhow::{Context, Result};
 
-use crate::crystallography::parser::{Parser, SplitItems};
+use crate::chemistry::cif::parser::{Parser, SplitItems};
 
-pub mod atoms;
-pub mod meta;
-pub mod parser;
+mod meta;
+mod parser;
+pub use self::meta::OwnedMetadata;
 
 #[derive(Debug)]
 pub struct CrystallographicFile<'a> {

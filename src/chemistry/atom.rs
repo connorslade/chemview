@@ -1,14 +1,7 @@
 use tufa::export::nalgebra::Vector3;
 
-use crate::crystallography::Block;
-
 #[derive(Clone)]
-pub struct Molecule {
-    pub atoms: Vec<PlacedAtom>,
-}
-
-#[derive(Clone)]
-pub struct PlacedAtom {
+pub struct Atom {
     pub element: Element,
     pub position: Vector3<f32>, // in Å
 }
@@ -39,31 +32,6 @@ impl Element {
         (Self::SYMBOLS.iter())
             .position(|x| x.eq_ignore_ascii_case(symbol))
             .map(|i| Element(i as u8))
-    }
-}
-
-impl Molecule {
-    pub fn new(block: &Block<'_>) -> Option<Self> {
-        let view = block.table_view([
-            "atom_site.type_symbol",
-            "atom_site.Cartn_x",
-            "atom_site.Cartn_y",
-            "atom_site.Cartn_z",
-        ])?;
-
-        let mut atoms = Vec::new();
-        for [atom, x, y, z] in view.into_iter() {
-            atoms.push(PlacedAtom {
-                element: Element::from_symbol(atom)?,
-                position: Vector3::new(x.parse().ok()?, y.parse().ok()?, z.parse().ok()?),
-            });
-        }
-
-        Some(Self { atoms })
-    }
-
-    pub fn atoms(&self) -> u32 {
-        self.atoms.len() as u32
     }
 }
 

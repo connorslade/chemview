@@ -1,6 +1,6 @@
 use tufa::export::egui::{Grid, Ui};
 
-use crate::crystallography::Block;
+use crate::chemistry::cif::Block;
 
 pub struct OwnedMetadata {
     name: String,

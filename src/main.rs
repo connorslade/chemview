@@ -5,12 +5,15 @@ use tufa::prelude::*;
 
 use crate::{
     app::App,
-    crystallography::{CrystallographicFile, atoms::Molecule, meta::OwnedMetadata},
+    chemistry::{
+        Molecule,
+        cif::{CrystallographicFile, OwnedMetadata},
+    },
     rendering::raster::RasterRenderer,
 };
 
 mod app;
-mod crystallography;
+mod chemistry;
 mod rendering;
 
 fn main() -> Result<()> {
@@ -19,7 +22,7 @@ fn main() -> Result<()> {
     let block = cif.blocks.values().next().unwrap();
 
     let meta = OwnedMetadata::new(block);
-    let molecule = Molecule::new(block).context("Invalid atoms section")?;
+    let molecule = Molecule::from_cif(block).context("Invalid atoms section")?;
 
     let gpu = Gpu::builder().with_push_constants().build()?;
     gpu.create_window(App {
