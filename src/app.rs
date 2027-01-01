@@ -1,40 +1,28 @@
-use std::time::Instant;
-
 use tufa::{
-    export::{
-        egui::{Align2, DragValue, Grid, Key, Widget, Window},
-        nalgebra::Vector3,
-    },
-    interactive::{camera::InteractiveCamera, fps::FpsTracker},
+    export::egui::{Align2, DragValue, Grid, Key, Widget, Window},
+    interactive::fps::FpsTracker,
     prelude::*,
 };
 
 use crate::{
-    Uniform,
-    crystallography::{atoms::Atoms, meta::OwnedMetadata},
-    mesh::{GpuMesh, Instance},
+    crystallography::{atoms::Molecule, meta::OwnedMetadata},
+    rendering::{Settings, raster::RasterRenderer},
 };
 
 pub struct App {
-    pub atoms: Atoms,
+    pub molecule: Molecule,
     pub meta: OwnedMetadata,
 
-    pub radius: f32,
-    pub wiggle: (bool, f32),
+    pub settings: Settings,
+    pub raster: RasterRenderer,
 
-    pub start: Instant,
     pub fps: FpsTracker,
-    pub camera: InteractiveCamera,
-    pub instances: VertexBuffer<Instance>,
-    pub render: RenderPipeline,
-    pub background: RenderPipeline,
-    pub mesh: GpuMesh,
 }
 
 impl Interactive for App {
     fn ui(&mut self, gcx: GraphicsCtx, ctx: &Context) {
-        self.camera.active_toggle(ctx, Key::Escape);
-        self.camera.update(gcx, ctx);
+        self.settings.camera.active_toggle(ctx, Key::Escape);
+        self.settings.camera.update(gcx, ctx);
 
         Window::new("chemview")
             .resizable([false, false])
@@ -51,7 +39,7 @@ impl Interactive for App {
                         .show(ui, |ui| {
                             ui.label("Atoms");
                             ui.horizontal(|ui| {
-                                ui.label(self.atoms.count().to_string());
+                                ui.label(self.molecule.atoms().to_string());
                                 ui.add_space(ui.available_width());
                             });
                             ui.end_row();
@@ -61,42 +49,29 @@ impl Interactive for App {
                             ui.end_row();
 
                             ui.label("Van der waals");
-                            DragValue::new(&mut self.radius).speed(0.01).ui(ui);
+                            DragValue::new(&mut self.settings.radius).speed(0.01).ui(ui);
                             ui.end_row();
 
                             ui.label("Wiggle");
                             ui.horizontal(|ui| {
-                                DragValue::new(&mut self.wiggle.1).speed(0.1).ui(ui);
-                                ui.checkbox(&mut self.wiggle.0, "");
+                                DragValue::new(&mut self.settings.wiggle.1)
+                                    .speed(0.1)
+                                    .ui(ui);
+                                ui.checkbox(&mut self.settings.wiggle.0, "");
                             });
                             ui.end_row();
                         });
                 });
-                ui.collapsing("Camera", |ui| self.camera.ui(ui));
+                ui.collapsing("Camera", |ui| self.settings.camera.ui(ui));
             });
     }
 
     fn render(&mut self, gcx: GraphicsCtx, pass: &mut RenderPass) {
         self.fps.update();
-        self.render.set_push_constants(&Uniform {
-            view_projection: self.camera.view_projection(gcx.aspect()),
-            light_dir: -self.camera.facing(),
-            radius: self.radius,
-            wiggle: if self.wiggle.0 { self.wiggle.1 } else { 0.0 },
-            time: self.start.elapsed().as_secs_f32() * 10.0,
-        });
-
-        self.background
-            .set_push_constants(&Vector3::new(1.0, 1.0, 1.0));
-        self.background.quad().call(pass);
-
-        self.mesh
-            .draw(&mut self.render)
-            .instance(&self.instances, 0..self.atoms.count())
-            .call(pass);
+        self.raster.draw(gcx, pass, &self.settings);
     }
 
     fn device_event(&mut self, _gcx: GraphicsCtx, _device_id: DeviceId, event: &DeviceEvent) {
-        self.camera.device_event(event);
+        self.settings.camera.device_event(event);
     }
 }

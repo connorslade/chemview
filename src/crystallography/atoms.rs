@@ -1,20 +1,20 @@
 use tufa::export::nalgebra::Vector3;
 
-use crate::{crystallography::Block, mesh::Instance};
+use crate::crystallography::Block;
 
 #[derive(Clone)]
-pub struct Atoms {
-    atoms: Vec<PlacedAtom>,
+pub struct Molecule {
+    pub atoms: Vec<PlacedAtom>,
 }
 
 #[derive(Clone)]
-struct PlacedAtom {
-    element: Element,
-    position: Vector3<f32>, // in Å
+pub struct PlacedAtom {
+    pub element: Element,
+    pub position: Vector3<f32>, // in Å
 }
 
 #[derive(Clone, Copy)]
-struct Element(u8);
+pub struct Element(u8);
 
 impl Element {
     /// Van der Waals radius
@@ -42,7 +42,7 @@ impl Element {
     }
 }
 
-impl Atoms {
+impl Molecule {
     pub fn new(block: &Block<'_>) -> Option<Self> {
         let view = block.table_view([
             "atom_site.type_symbol",
@@ -62,19 +62,8 @@ impl Atoms {
         Some(Self { atoms })
     }
 
-    pub fn count(&self) -> u32 {
+    pub fn atoms(&self) -> u32 {
         self.atoms.len() as u32
-    }
-
-    pub fn instances(&self) -> Vec<Instance> {
-        self.atoms
-            .iter()
-            .map(|atom| Instance {
-                center: atom.position,
-                color: atom.element.color(),
-                radius: atom.element.radius(),
-            })
-            .collect()
     }
 }
 
