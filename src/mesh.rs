@@ -12,18 +12,23 @@ use tufa::{
 };
 
 pub const VERTEX_LAYOUT: VertexBufferLayout = VertexBufferLayout {
-    array_stride: 32,
+    array_stride: 48,
     step_mode: VertexStepMode::Vertex,
     attributes: &[
         VertexAttribute {
-            format: VertexFormat::Float32x3,
+            format: VertexFormat::Float32x4,
             offset: 0,
             shader_location: 0,
         },
         VertexAttribute {
-            format: VertexFormat::Float32x3,
+            format: VertexFormat::Float32x4,
             offset: 4 * 4,
             shader_location: 1,
+        },
+        VertexAttribute {
+            format: VertexFormat::Float32x4,
+            offset: 4 * 8,
+            shader_location: 2,
         },
     ],
 };
@@ -32,6 +37,7 @@ pub const VERTEX_LAYOUT: VertexBufferLayout = VertexBufferLayout {
 pub struct Vertex {
     position: Vector4<f32>,
     normal: Vector4<f32>,
+    color: Vector4<f32>,
 }
 
 pub struct GpuMesh {
@@ -61,8 +67,8 @@ impl GpuMesh {
 }
 
 pub struct MeshBuilder {
-    vertices: Vec<Vertex>,
-    faces: Vec<u32>,
+    pub vertices: Vec<Vertex>,
+    pub faces: Vec<u32>,
 }
 
 impl Vertex {
@@ -70,12 +76,20 @@ impl Vertex {
         Self {
             position: position.push(1.0),
             normal: Vector4::zeros(),
+            color: Vector4::zeros(),
         }
     }
 
     pub fn with_normal(self, normal: Vector3<f32>) -> Self {
         Self {
             normal: normal.to_homogeneous(),
+            ..self
+        }
+    }
+
+    pub fn with_color(self, color: Vector3<f32>) -> Self {
+        Self {
+            color: color.push(1.0),
             ..self
         }
     }
@@ -108,12 +122,20 @@ impl MeshBuilder {
 impl MeshBuilder {
     // from my project mslicer (https://mslicer.com)
     /// Adds a sphere mesh with the specified number of vertices along the pitch and azimuth.
-    pub fn add_sphere(&mut self, center: Vector3<f32>, radius: f32, precision: u32) {
+    pub fn add_sphere(
+        &mut self,
+        center: Vector3<f32>,
+        color: Vector3<f32>,
+        radius: f32,
+        precision: u32,
+    ) {
         let north = Vertex::new(center + Vector3::z() * radius)
             .with_normal(Vector3::z())
+            .with_color(color)
             .add(self);
         let south = Vertex::new(center - Vector3::z() * radius)
             .with_normal(-Vector3::z())
+            .with_color(color)
             .add(self);
         let first = south + 1;
 
@@ -124,6 +146,7 @@ impl MeshBuilder {
                 let dir = Vector3::new(phi.sin() * theta.cos(), phi.sin() * theta.sin(), phi.cos());
                 Vertex::new(center + dir * radius)
                     .with_normal(dir)
+                    .with_color(color)
                     .add(self);
             }
         }
