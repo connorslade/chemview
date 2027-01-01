@@ -50,11 +50,9 @@ impl<'a> Parser<'a> {
     }
 
     pub fn next_value(&mut self) -> Option<String> {
-        let Some(data) = self.next().and_then(|l| l.strip_prefix(';')) else {
-            return None;
-        };
-
+        let data = self.next().and_then(|l| l.strip_prefix(';'))?;
         let mut out = data.to_string();
+
         while let Some(next) = self.next() {
             if let Some(data) = next.strip_suffix(';') {
                 out.push_str(data);
@@ -70,7 +68,7 @@ impl<'a> Parser<'a> {
     pub fn read_table_heading(&mut self) -> Option<&'a str> {
         if let Some(next) = self.next() {
             if let Some(property) = next.strip_prefix('_') {
-                return Some(property);
+                return Some(property.trim());
             } else {
                 self.backtrack();
             }
@@ -128,7 +126,7 @@ impl<'a> Iterator for SplitItems<'a> {
             let slice = &self.remaining[..end];
 
             self.remaining = &self.remaining[end + 1..];
-            return Some(slice);
+            Some(slice)
         } else {
             self.remaining = &self.remaining[start..];
             let end = (self.remaining.char_indices())
@@ -137,7 +135,7 @@ impl<'a> Iterator for SplitItems<'a> {
             let slice = &self.remaining[..end];
 
             self.remaining = &self.remaining[end..];
-            return Some(slice);
+            Some(slice)
         }
     }
 }

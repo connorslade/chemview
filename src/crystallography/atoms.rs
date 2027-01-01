@@ -8,24 +8,24 @@ pub struct Atoms {
 
 struct PlacedAtom {
     element: Element,
-    position: Vector3<f32>,
+    position: Vector3<f32>, // in Å
 }
 
 struct Element(u8);
 
 impl Element {
-    pub fn atomic_number(&self) -> u8 {
-        self.0 + 1
-    }
-
-    pub fn symbol(&self) -> &str {
-        Self::SYMBOLS[self.0 as usize]
+    /// Van der Waals radius
+    pub fn radius(&self) -> f32 {
+        Self::RADII
+            .get(self.0 as usize)
+            .copied()
+            .unwrap_or_default()
     }
 
     pub fn color(&self) -> Vector3<f32> {
         let hex = Self::COLORS.get(self.0 as usize).unwrap_or(&0xFF1493);
 
-        let red = (hex >> 12) & 0xFF;
+        let red = (hex >> 16) & 0xFF;
         let green = (hex >> 8) & 0xFF;
         let blue = hex & 0xFF;
 
@@ -62,8 +62,8 @@ impl Atoms {
     pub fn mesh(&self) -> MeshBuilder {
         let mut out = MeshBuilder::empty();
 
-        for atom in self.atoms.iter() {
-            out.add_sphere(atom.position, atom.element.color(), 1.0, 20);
+        for PlacedAtom { element, position } in self.atoms.iter() {
+            out.add_sphere(*position, element.color(), element.radius(), 50);
         }
 
         out
@@ -82,6 +82,18 @@ impl Element {
         "Bh", "Hs", "Mt", "Ds", "Rg", "Cn", "Nh", "Fl", "Mc", "Lv", "Ts", "Og",
     ];
 
+    /// From [A cartography of the van der Waals territories](https://doi.org/10.1039/c3dt50599e)
+    const RADII: [f32; 99] = [
+        1.20, 1.43, 2.12, 1.98, 1.91, 1.77, 1.66, 1.50, 1.46, 1.58, 2.50, 2.51, 2.25, 2.19, 1.90,
+        1.89, 1.82, 1.83, 2.73, 2.62, 2.58, 2.46, 2.42, 2.45, 2.45, 2.44, 2.40, 2.40, 2.38, 2.39,
+        2.32, 2.29, 1.88, 1.82, 1.86, 2.25, 3.21, 2.84, 2.75, 2.52, 2.56, 2.45, 2.44, 2.46, 2.44,
+        2.15, 2.53, 2.49, 2.43, 2.42, 2.47, 1.99, 2.04, 2.06, 3.48, 3.03, 2.98, 2.88, 2.92, 2.95,
+        0.0, 2.90, 2.87, 2.83, 2.79, 2.87, 2.81, 2.83, 2.79, 2.80, 2.74, 2.63, 2.53, 2.57, 2.49,
+        2.48, 2.41, 2.29, 2.32, 2.45, 2.47, 2.60, 2.54, 0.0, 0.0, 0.0, 0.0, 0.0, 2.8, 2.93, 2.88,
+        2.71, 2.82, 2.81, 2.83, 3.05, 3.4, 3.05, 2.7,
+    ];
+
+    /// From [Jmol](https://jmol.sourceforge.net/jscolors/)
     const COLORS: [u32; 109] = [
         0xFFFFFF, 0xD9FFFF, 0xCC80FF, 0xC2FF00, 0xFFB5B5, 0x909090, 0x3050F8, 0xFF0D0D, 0x90E050,
         0xB3E3F5, 0xAB5CF2, 0x8AFF00, 0xBFA6A6, 0xF0C8A0, 0xFF8000, 0xFFFF30, 0x1FF01F, 0x80D1E3,
