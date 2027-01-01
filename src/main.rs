@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 use encase::ShaderType;
 use tufa::{
     export::nalgebra::{Matrix4, Vector3},
-    interactive::camera::InteractiveCamera,
+    interactive::{camera::InteractiveCamera, fps::FpsTracker},
     prelude::*,
 };
 
@@ -42,12 +42,13 @@ fn main() -> Result<()> {
         .finish();
 
     let mut sphere = MeshBuilder::empty();
-    sphere.add_sphere(Vector3::zeros(), 1.0, 50);
+    sphere.add_sphere(Vector3::zeros(), 1.0, 25);
 
     gpu.create_window(App {
         atoms,
         meta,
 
+        fps: FpsTracker::new(),
         camera: InteractiveCamera::default().with_speed(50.0),
         instances,
         mesh: GpuMesh::new(&gpu, &sphere),
