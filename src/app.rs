@@ -25,6 +25,7 @@ impl Interactive for App {
     fn render(&mut self, gcx: GraphicsCtx, pass: &mut RenderPass) {
         self.render.set_push_constants(&Uniform {
             view_projection: self.camera.view_projection(gcx.aspect()),
+            light_dir: -self.camera.facing(),
         });
 
         self.mesh.draw(&mut self.render, pass);

@@ -2,7 +2,11 @@ use std::fs;
 
 use anyhow::{Context, Result};
 use encase::ShaderType;
-use tufa::{export::nalgebra::Matrix4, interactive::camera::InteractiveCamera, prelude::*};
+use tufa::{
+    export::nalgebra::{Matrix4, Vector3},
+    interactive::camera::InteractiveCamera,
+    prelude::*,
+};
 
 use crate::{
     app::App,
@@ -17,6 +21,7 @@ mod mesh;
 #[derive(ShaderType)]
 struct Uniform {
     view_projection: Matrix4<f32>,
+    light_dir: Vector3<f32>,
 }
 
 fn main() -> Result<()> {
@@ -40,8 +45,7 @@ fn main() -> Result<()> {
     };
     app.mesh.upload(&atoms.mesh());
 
-    gpu.create_window(WindowAttributes::default().with_title("chemview"), app)
-        .run()?;
+    gpu.create_window(app).with_title("chemview").run()?;
 
     Ok(())
 }

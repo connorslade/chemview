@@ -33,7 +33,7 @@ impl CrystallographicAtoms {
         let mut out = MeshBuilder::empty();
 
         for atom in self.atoms.iter() {
-            out.add_sphere(atom.position, 1.0, 20);
+            out.add_sphere(atom.position, 1.0, 10);
         }
 
         out
