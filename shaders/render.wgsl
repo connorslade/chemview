@@ -2,7 +2,10 @@ var<push_constant> ctx: Context;
 
 struct Context {
     view_projection: mat4x4f,
-    light_dir: vec3f
+    light_dir: vec3f,
+    radius: f32,
+    wiggle: f32,
+    time: f32
 }
 
 struct VertexInput {
@@ -11,6 +14,7 @@ struct VertexInput {
 }
 
 struct Instance {
+    @builtin(instance_index) index: u32,
     @location(2) position: vec3f,
     @location(3) color: vec3f,
     @location(4) radius: f32,
@@ -23,12 +27,22 @@ struct VertexOutput {
 }
 
 @vertex
-fn vert(in: VertexInput, instance: Instance) -> VertexOutput {
-    let world = in.position * instance.radius + instance.position;
+fn vert(vertex: VertexInput, instance: Instance) -> VertexOutput {
+    let r = instance.radius * ctx.radius;
+    var world = vertex.position * r + instance.position;
+
+    if ctx.wiggle != 0 {
+        var state = instance.index;
+        world += (vec3(
+            perlin(rand_u32(&state), ctx.time * rand(&state) + rand(&state)),
+            perlin(rand_u32(&state), ctx.time * rand(&state) + rand(&state)),
+            perlin(rand_u32(&state), ctx.time * rand(&state) + rand(&state)),
+        ) * 2.0 - 1.0) * r * ctx.wiggle;
+    }
 
     var out = VertexOutput();
     out.position = ctx.view_projection * vec4(world, 1.0);
-    out.normal = in.normal;
+    out.normal = vertex.normal;
     out.color = instance.color;
 
     return out;

@@ -2,15 +2,18 @@ use tufa::export::nalgebra::Vector3;
 
 use crate::{crystallography::Block, mesh::Instance};
 
+#[derive(Clone)]
 pub struct Atoms {
     atoms: Vec<PlacedAtom>,
 }
 
+#[derive(Clone)]
 struct PlacedAtom {
     element: Element,
     position: Vector3<f32>, // in Å
 }
 
+#[derive(Clone, Copy)]
 struct Element(u8);
 
 impl Element {

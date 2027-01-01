@@ -1,9 +1,10 @@
-use std::fs;
+use std::{fs, time::Instant};
 
 use anyhow::{Context, Result};
 use encase::ShaderType;
 use tufa::{
     export::nalgebra::{Matrix4, Vector3},
+    include_shader,
     interactive::{camera::InteractiveCamera, fps::FpsTracker},
     prelude::*,
 };
@@ -22,6 +23,9 @@ mod mesh;
 struct Uniform {
     view_projection: Matrix4<f32>,
     light_dir: Vector3<f32>,
+    radius: f32,
+    wiggle: f32,
+    time: f32,
 }
 
 fn main() -> Result<()> {
@@ -34,11 +38,17 @@ fn main() -> Result<()> {
 
     let gpu = Gpu::builder().with_push_constants().build()?;
     let instances = gpu.create_vertex(&atoms.instances());
+
     let render = gpu
-        .render_pipeline(include_wgsl!("render.wgsl"))
+        .render_pipeline(include_shader!("../shaders/" ++ "render.wgsl", "random.wgsl"))
         .vertex_layout(VERTEX_LAYOUT)
         .instance_layout(INSTANCE_LAYOUT)
         .push_constants::<Uniform>()
+        .finish();
+
+    let background = gpu
+        .render_pipeline(include_shader!("../shaders/" ++ "background.wgsl"))
+        .push_constants::<Vector3<f32>>()
         .finish();
 
     let mut sphere = MeshBuilder::empty();
@@ -48,11 +58,16 @@ fn main() -> Result<()> {
         atoms,
         meta,
 
+        radius: 1.0,
+        wiggle: (false, 0.1),
+
+        start: Instant::now(),
         fps: FpsTracker::new(),
         camera: InteractiveCamera::default().with_speed(50.0),
         instances,
         mesh: GpuMesh::new(&gpu, &sphere),
         render,
+        background,
     })
     .with_title("chemview")
     .run()?;
