@@ -1,12 +1,12 @@
 use tufa::{
-    export::egui::{Align2, DragValue, Grid, Key, Widget, Window},
+    export::egui::{Align2, ComboBox, DragValue, Grid, Key, Widget, Window},
     interactive::fps::FpsTracker,
     prelude::*,
 };
 
 use crate::{
     chemistry::{Molecule, cif::OwnedMetadata},
-    rendering::{Settings, raster::RasterRenderer},
+    rendering::{Renderer, Settings, raster::RasterRenderer, raymarch::RayMarchRenderer},
 };
 
 pub struct App {
@@ -15,6 +15,7 @@ pub struct App {
 
     pub settings: Settings,
     pub raster: RasterRenderer,
+    pub ray_march: RayMarchRenderer,
 
     pub fps: FpsTracker,
 }
@@ -48,6 +49,20 @@ impl Interactive for App {
                             ui.label(format!("{:.1}", self.fps.avg_frame_time().recip()));
                             ui.end_row();
 
+                            ui.label("Renderer");
+                            ComboBox::from_id_salt("renderer")
+                                .selected_text(self.settings.renderer.name())
+                                .show_ui(ui, |ui| {
+                                    for renderer in Renderer::ALL {
+                                        ui.selectable_value(
+                                            &mut self.settings.renderer,
+                                            renderer,
+                                            renderer.name(),
+                                        );
+                                    }
+                                });
+                            ui.end_row();
+
                             ui.label("Van der waals");
                             DragValue::new(&mut self.settings.radius).speed(0.01).ui(ui);
                             ui.end_row();
@@ -68,7 +83,11 @@ impl Interactive for App {
 
     fn render(&mut self, gcx: GraphicsCtx, pass: &mut RenderPass) {
         self.fps.update();
-        self.raster.draw(gcx, pass, &self.settings);
+
+        match self.settings.renderer {
+            Renderer::Raster => self.raster.draw(gcx, pass, &self.settings),
+            Renderer::Raymarch => self.ray_march.draw(gcx, pass, &self.settings),
+        }
     }
 
     fn device_event(&mut self, _gcx: GraphicsCtx, _device_id: DeviceId, event: &DeviceEvent) {

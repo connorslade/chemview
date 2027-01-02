@@ -44,14 +44,14 @@ struct Uniform {
 impl RasterRenderer {
     pub fn new(gpu: &Gpu) -> Self {
         let render = gpu
-            .render_pipeline(include_shader!(/"shaders" => "render.wgsl", "random.wgsl"))
+            .render_pipeline(include_shader!(/"shaders/raster" => "render.wgsl", "../random.wgsl"))
             .vertex_layout(VERTEX_LAYOUT)
             .instance_layout(INSTANCE_LAYOUT)
             .push_constants::<Uniform>()
             .finish();
 
         let background = gpu
-            .render_pipeline(include_shader!(/"shaders" => "background.wgsl"))
+            .render_pipeline(include_shader!(/"shaders/raster" => "background.wgsl"))
             .push_constants::<Vector3<f32>>()
             .finish();
 
@@ -95,6 +95,7 @@ impl RasterRenderer {
             camera,
             radius,
             wiggle,
+            ..
         } = settings;
 
         self.render.set_push_constants(&Uniform {

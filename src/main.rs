@@ -9,7 +9,7 @@ use crate::{
         Molecule,
         cif::{CrystallographicFile, OwnedMetadata},
     },
-    rendering::raster::RasterRenderer,
+    rendering::{raster::RasterRenderer, raymarch::RayMarchRenderer},
 };
 
 mod app;
@@ -17,7 +17,7 @@ mod chemistry;
 mod rendering;
 
 fn main() -> Result<()> {
-    let source = fs::read_to_string("../Sample Data/1K4C.cif")?;
+    let source = fs::read_to_string("../Sample Data/amph.mmcif")?;
     let cif = CrystallographicFile::parse(&source)?;
     let block = cif.blocks.values().next().unwrap();
 
@@ -30,6 +30,7 @@ fn main() -> Result<()> {
         raster: RasterRenderer::new(&gpu)
             .with_precision(50)
             .with_molecule(&molecule),
+        ray_march: RayMarchRenderer::new(&gpu).with_molecule(&molecule),
 
         molecule,
         meta,
