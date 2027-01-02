@@ -1,10 +1,11 @@
 var<push_constant> ctx: Context;
+@group(0) @binding(0) var<storage, read_write> accumulation: array<vec3f>;
 
 struct Context {
-    camera: Camera,
-    samples: u32,
-    max_bounces: u32,
-    t: f32
+    viewport: vec2u,
+    window: vec2u,
+    position: vec2f,
+    scale: f32
 }
 
 struct VertexInput {
@@ -24,31 +25,12 @@ fn vert(vertex: VertexInput) -> VertexOutput {
 
 @fragment
 fn frag(in: VertexOutput) -> @location(0) vec4f {
-    seed_rand(in.uv, ctx.t);
-    let ray = camera_ray(ctx.camera, in.uv);
-
-    var out = vec3(0.0);
-    for (var i = 0u; i < ctx.samples; i++) {
-        out += sample(ray);
+    let uv = (in.uv - 0.5) * vec2f(ctx.window) / vec2f(ctx.viewport) / ctx.scale + 0.5;
+    if uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 {
+        return vec4(vec3(0.5), 1.0);
     }
 
-    return vec4(out / f32(ctx.samples), 1.0);
-}
-
-fn sample(camera: Ray) -> vec3f {
-    var ray = camera;
-    var color = vec3(1.0);
-    var light = vec3(0.0);
-
-    for (var i = 0u; i < ctx.max_bounces; i++) {
-        let hit = hit_molecule(ray);
-        if !is_hit(hit) {
-            light += vec3(1.0) * dot(ray.direction, -ctx.camera.facing);
-            break;
-        }
-
-        color *= scatter(hit, &ray);
-    }
-
-    return color * light;
+    let pixel = vec2u(uv * vec2f(ctx.viewport));
+    let pixel_idx = pixel.y * ctx.viewport.x + pixel.x;
+    return vec4(accumulation[pixel_idx], 1.0);
 }

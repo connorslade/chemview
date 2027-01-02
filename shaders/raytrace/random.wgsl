@@ -8,12 +8,6 @@ fn rand() -> f32 {
     return fract(f);
 }
 
-fn seed_rand(pos: vec2f, t: f32) {
-    seed = (bitcast<u32>(pos.x) * 747796405u + 2891336453u)
-        ^ (bitcast<u32>(pos.y) * 747796405u + 2891336453u)
-        ^ (bitcast<u32>(t) * 747796405u + 2891336453u);
-}
-
 fn rand_unit_vector() -> vec3f {
     var z = rand() * 2.0 - 1.0;
     var a = rand() * 2.0 * PI;

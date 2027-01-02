@@ -1,5 +1,3 @@
-@group(0) @binding(0) var<storage, read> molecule: Molecule;
-
 struct Molecule {
     length: u32,
     atoms: array<Atom>

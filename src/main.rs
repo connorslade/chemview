@@ -1,7 +1,7 @@
 use std::fs;
 
 use anyhow::{Context, Result};
-use tufa::prelude::*;
+use tufa::{export::nalgebra::Vector2, prelude::*};
 
 use crate::{
     app::App,
@@ -30,7 +30,9 @@ fn main() -> Result<()> {
         raster: RasterRenderer::new(&gpu)
             .with_precision(50)
             .with_molecule(&molecule),
-        raytrace: RaytraceRenderer::new(&gpu).with_molecule(&molecule),
+        raytrace: RaytraceRenderer::new(&gpu)
+            .with_viewport(Vector2::new(2048, 2048))
+            .with_molecule(&molecule),
 
         molecule,
         meta,
