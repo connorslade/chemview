@@ -7,6 +7,7 @@ struct Molecule {
 
 struct Atom {
     position: vec3f,
+    color: vec3f,
     radius: f32
 }
 
@@ -38,5 +39,5 @@ fn hit_atom(atom: Atom, ray: Ray) -> Hit {
     let t = h - sqrt(discriminant);
     let position = ray.origin + ray.direction * t;
     let normal = normalize(position - atom.position);
-    return Hit(position, normal, t);
+    return Hit(position, normal, atom.color, t);
 }

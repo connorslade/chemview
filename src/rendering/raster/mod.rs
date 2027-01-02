@@ -44,7 +44,7 @@ struct Uniform {
 impl RasterRenderer {
     pub fn new(gpu: &Gpu) -> Self {
         let render = gpu
-            .render_pipeline(include_shader!(/"shaders/raster" => "render.wgsl", "../random.wgsl"))
+            .render_pipeline(include_shader!(/"shaders/raster" => "render.wgsl", "random.wgsl"))
             .vertex_layout(VERTEX_LAYOUT)
             .instance_layout(INSTANCE_LAYOUT)
             .push_constants::<Uniform>()

@@ -1,9 +1,13 @@
+use std::time::Instant;
+
 use encase::{ArrayLength, ShaderType};
 use tufa::{export::nalgebra::Vector3, include_shader, prelude::*};
 
 use crate::{chemistry, rendering::Settings};
 
 pub struct RaytraceRenderer {
+    start: Instant,
+
     molecule: StorageBuffer<Molecule, Immutable>,
     render: RenderPipeline,
 }
@@ -11,6 +15,9 @@ pub struct RaytraceRenderer {
 #[derive(ShaderType)]
 struct Uniform {
     camera: Camera,
+    samples: u32,
+    max_bounces: u32,
+    t: f32,
 }
 
 #[derive(ShaderType)]
@@ -31,6 +38,7 @@ struct Molecule {
 #[derive(ShaderType)]
 struct Atom {
     position: Vector3<f32>,
+    color: Vector3<f32>,
     radius: f32,
 }
 
@@ -39,12 +47,16 @@ impl RaytraceRenderer {
         let molecule = gpu.create_storage(&Molecule::default());
         let render = gpu
             .render_pipeline(include_shader!(/"shaders/raytrace" =>
-                    "render.wgsl", "ray.wgsl", "molecule.wgsl"))
+                    "render.wgsl", "ray.wgsl", "molecule.wgsl", "random.wgsl"))
             .bind(&molecule, ShaderStages::FRAGMENT)
             .push_constants::<Uniform>()
             .finish();
 
-        Self { molecule, render }
+        Self {
+            start: Instant::now(),
+            molecule,
+            render,
+        }
     }
 
     pub fn with_molecule(mut self, molecule: &chemistry::Molecule) -> Self {
@@ -56,6 +68,7 @@ impl RaytraceRenderer {
         let atoms = (molecule.atoms.iter())
             .map(|atom| Atom {
                 position: atom.position,
+                color: atom.element.color(),
                 radius: atom.element.radius(),
             })
             .collect::<Vec<_>>();
@@ -76,6 +89,9 @@ impl RaytraceRenderer {
                 fov: camera.fov,
                 aspect: gcx.aspect(),
             },
+            samples: 1,
+            max_bounces: 10,
+            t: self.start.elapsed().as_secs_f32(),
         });
 
         self.render.quad().call(pass);

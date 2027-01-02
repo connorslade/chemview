@@ -1,7 +1,10 @@
 var<push_constant> ctx: Context;
 
 struct Context {
-    camera: Camera
+    camera: Camera,
+    samples: u32,
+    max_bounces: u32,
+    t: f32
 }
 
 struct VertexInput {
@@ -21,21 +24,31 @@ fn vert(vertex: VertexInput) -> VertexOutput {
 
 @fragment
 fn frag(in: VertexOutput) -> @location(0) vec4f {
+    seed_rand(in.uv, ctx.t);
     let ray = camera_ray(ctx.camera, in.uv);
 
-    let hit = hit_molecule(ray);
-    if is_hit(hit) {
-        let shade = blinn_phong(hit.normal, -ctx.camera.facing);
-        return vec4(vec3(shade), 1.0);
+    var out = vec3(0.0);
+    for (var i = 0u; i < ctx.samples; i++) {
+        out += sample(ray);
     }
 
-    return vec4(0.0); // bg color
+    return vec4(out / f32(ctx.samples), 1.0);
 }
 
-fn blinn_phong(normal: vec3f, light: vec3f) -> f32 {
-    let diffuse = max(dot(normal, light), 0.0);
-    let reflect_dir = reflect(-light, normal);
-    let specular = pow(max(dot(light, reflect_dir), 0.0), 32.0);
+fn sample(camera: Ray) -> vec3f {
+    var ray = camera;
+    var color = vec3(1.0);
+    var light = vec3(0.0);
 
-    return diffuse + specular + 0.1;
+    for (var i = 0u; i < ctx.max_bounces; i++) {
+        let hit = hit_molecule(ray);
+        if !is_hit(hit) {
+            light += vec3(1.0) * dot(ray.direction, -ctx.camera.facing);
+            break;
+        }
+
+        color *= scatter(hit, &ray);
+    }
+
+    return color * light;
 }

@@ -13,6 +13,7 @@ struct Ray {
 struct Hit {
     position: vec3f,
     normal: vec3f,
+    color: vec3f,
     t: f32
 }
 
@@ -28,10 +29,27 @@ fn camera_ray(camera: Camera, uv: vec2f) -> Ray {
     return Ray(camera.position, direction);
 }
 
+const SPECULAR_PROBABILITY: f32 = 0.3;
+const ROUGHNESS: f32 = 0.9;
+const SPECULAR_COLOR: vec3f = vec3f(1.0);
+
+fn scatter(hit: Hit, ray: ptr<function, Ray>) -> vec3f {
+    let is_specular = f32(rand() < SPECULAR_PROBABILITY);
+    let smoothness = 1.0 - ROUGHNESS;
+
+    let diffuse = rand_hemisphere_vector(hit.normal);
+    let specular = reflect(ray.direction, hit.normal);
+
+    ray.direction = mix(diffuse, specular, smoothness * is_specular);
+    ray.origin = hit.position + hit.normal * 0.0001;
+    return mix(hit.color, SPECULAR_COLOR, is_specular);
+}
+
+
 fn is_hit(hit: Hit) -> bool {
     return hit.t >= 0.0;
 }
 
 fn miss() -> Hit {
-    return Hit(vec3(0.0), vec3(0.0), -1.0);
+    return Hit(vec3(0.0), vec3(0.0), vec3(0.0), -1.0);
 }

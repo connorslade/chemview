@@ -17,7 +17,7 @@ mod chemistry;
 mod rendering;
 
 fn main() -> Result<()> {
-    let source = fs::read_to_string("../Sample Data/amph.mmcif")?;
+    let source = fs::read_to_string("../Sample Data/1K4C.cif")?;
     let cif = CrystallographicFile::parse(&source)?;
     let block = cif.blocks.values().next().unwrap();
 
