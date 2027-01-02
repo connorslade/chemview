@@ -1,7 +1,7 @@
 # `chemview`
 
-🝩🜛🜁
-<!-- random alchemy symbols idk (btw there are unicode alchemy symbols) -->
+![](https://github.com/user-attachments/assets/b2043484-b3c3-4fe8-88ed-5b42c66e281d)
+<sub>Potassium Channel KcsA-Fab complex in high concentration of K+ (https://doi.org/10.1038/35102009)</sub>
 
 ## References
 
