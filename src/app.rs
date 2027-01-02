@@ -6,7 +6,7 @@ use tufa::{
 
 use crate::{
     chemistry::{Molecule, cif::OwnedMetadata},
-    rendering::{Renderer, Settings, raster::RasterRenderer, raymarch::RayMarchRenderer},
+    rendering::{Renderer, Settings, raster::RasterRenderer, raytrace::RaytraceRenderer},
 };
 
 pub struct App {
@@ -15,7 +15,7 @@ pub struct App {
 
     pub settings: Settings,
     pub raster: RasterRenderer,
-    pub ray_march: RayMarchRenderer,
+    pub raytrace: RaytraceRenderer,
 
     pub fps: FpsTracker,
 }
@@ -86,7 +86,7 @@ impl Interactive for App {
 
         match self.settings.renderer {
             Renderer::Raster => self.raster.draw(gcx, pass, &self.settings),
-            Renderer::Raymarch => self.ray_march.draw(gcx, pass, &self.settings),
+            Renderer::RayTrace => self.raytrace.draw(gcx, pass, &self.settings),
         }
     }
 

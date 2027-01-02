@@ -1,7 +1,7 @@
 use tufa::interactive::camera::InteractiveCamera;
 
 pub mod raster;
-pub mod raymarch;
+pub mod raytrace;
 
 pub struct Settings {
     pub renderer: Renderer,
@@ -14,7 +14,7 @@ pub struct Settings {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Renderer {
     Raster,
-    Raymarch,
+    RayTrace,
 }
 
 impl Default for Settings {
@@ -29,12 +29,12 @@ impl Default for Settings {
 }
 
 impl Renderer {
-    pub const ALL: [Self; 2] = [Self::Raster, Self::Raymarch];
+    pub const ALL: [Self; 2] = [Self::Raster, Self::RayTrace];
 
     pub fn name(&self) -> &str {
         match self {
             Renderer::Raster => "Raster",
-            Renderer::Raymarch => "Raymarch",
+            Renderer::RayTrace => "Ray Trace",
         }
     }
 }

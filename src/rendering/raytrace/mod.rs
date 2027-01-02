@@ -3,7 +3,7 @@ use tufa::{export::nalgebra::Vector3, include_shader, prelude::*};
 
 use crate::{chemistry, rendering::Settings};
 
-pub struct RayMarchRenderer {
+pub struct RaytraceRenderer {
     molecule: StorageBuffer<Molecule, Immutable>,
     render: RenderPipeline,
 }
@@ -34,13 +34,12 @@ struct Atom {
     radius: f32,
 }
 
-impl RayMarchRenderer {
+impl RaytraceRenderer {
     pub fn new(gpu: &Gpu) -> Self {
         let molecule = gpu.create_storage(&Molecule::default());
         let render = gpu
-            .render_pipeline(
-                include_shader!(/"shaders/raymarch" => "render.wgsl", "ray.wgsl", "molecule.wgsl"),
-            )
+            .render_pipeline(include_shader!(/"shaders/raytrace" =>
+                    "render.wgsl", "ray.wgsl", "molecule.wgsl"))
             .bind(&molecule, ShaderStages::FRAGMENT)
             .push_constants::<Uniform>()
             .finish();

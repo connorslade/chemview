@@ -9,7 +9,7 @@ use crate::{
         Molecule,
         cif::{CrystallographicFile, OwnedMetadata},
     },
-    rendering::{raster::RasterRenderer, raymarch::RayMarchRenderer},
+    rendering::{raster::RasterRenderer, raytrace::RaytraceRenderer},
 };
 
 mod app;
@@ -30,7 +30,7 @@ fn main() -> Result<()> {
         raster: RasterRenderer::new(&gpu)
             .with_precision(50)
             .with_molecule(&molecule),
-        ray_march: RayMarchRenderer::new(&gpu).with_molecule(&molecule),
+        raytrace: RaytraceRenderer::new(&gpu).with_molecule(&molecule),
 
         molecule,
         meta,
